@@ -88,7 +88,7 @@ export default function LoginScreen() {
       <View style={styles.heroWrap} pointerEvents="none">
         <Image source={HERO} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={3} />
         <LinearGradient
-          colors={["rgba(228,240,250,0.55)", "rgba(241,246,251,0.78)", "rgba(246,248,251,0.96)", colors.bgBottom]}
+          colors={[tint(colors.bgTop, 0.55), tint(colors.bgMid, 0.78), tint(colors.bgBottom, 0.96), colors.bgBottom]}
           locations={[0, 0.42, 0.68, 1]}
           style={StyleSheet.absoluteFill}
         />
@@ -219,7 +219,7 @@ const styles = themedStyles(() => ({
     marginTop: spacing(3),
     maxWidth: 300,
   },
-  card: { borderRadius: radius.xl, padding: spacing(5), backgroundColor: "#FFFFFF", ...cardShadow },
+  card: { borderRadius: radius.xl, padding: spacing(5), backgroundColor: colors.glassStrong, ...cardShadow },
   cardTitle: { ...type.h1, fontSize: 24 },
   cardSubtitle: { ...type.small, marginTop: spacing(1) },
   fields: { gap: spacing(4), marginTop: spacing(5) },
