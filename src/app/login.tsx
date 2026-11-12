@@ -57,7 +57,7 @@ export default function LoginScreen() {
         return t("Le service d'authentification est momentanément indisponible. Réessayez dans quelques instants.");
       }
       if (e.code === "DRIVER_ONLY") return e.message;
-      if (e.code === "AUTH_001" || e.status === 401) return t("Identifiants ou mot de passe incorrects.");
+      if (e.code === "AUTH_001" || (e.status === 401 && !e.code)) return t("Identifiants ou mot de passe incorrects.");
       return e.message;
     }
     return t("Une erreur est survenue");
@@ -128,7 +128,7 @@ export default function LoginScreen() {
 
             <View style={styles.fields}>
               <TextField
-                label={t("Nom d'utilisateur")}
+                label={t("Nom d'utilisateur ou téléphone")}
                 value={identifier}
                 onChangeText={setIdentifier}
                 placeholder={t("ex. jean.dupont")}

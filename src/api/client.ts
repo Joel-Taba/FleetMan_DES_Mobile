@@ -291,9 +291,23 @@ async function parseErrorBody(res: Response): Promise<Record<string, unknown>> {
   }
 }
 
+/**
+ * Bean-validation errors come as "field: message, field: message": the technical field
+ * names are dropped and each message becomes a sentence ("Le mot de passe est obligatoire.").
+ */
+export function cleanValidationDetail(detail: string): string {
+  const parts = detail
+    .split(/,\s+(?=[A-Za-z_][\w.[\]]*:\s)/)
+    .map((part) => part.replace(/^[A-Za-z_][\w.[\]]*:\s*/, "").trim())
+    .filter(Boolean);
+  if (parts.length === 0) return detail;
+  return [...new Set(parts)].map((part) => (/[.!?…]$/.test(part) ? part : `${part}.`)).join(" ");
+}
+
 /** ProblemDetail: message in `detail` (fallback `message`), business code in `code`. */
 function errorFromResponse(status: number, body: Record<string, unknown>): ApiError {
-  const detail = body.detail ?? body.message ?? body.error;
+  const raw = body.detail ?? body.message ?? body.error;
+  const detail = typeof raw === "string" && body.title === "Validation Failed" ? cleanValidationDetail(raw) : raw;
   const message = typeof detail === "string" && detail.trim() ? tr(detail) : `${tr("Erreur")} ${status}`;
   return new ApiError(message, status, typeof body.code === "string" ? body.code : undefined);
 }
