@@ -49,6 +49,8 @@ export function DocumentDossier({
   const [busy, setBusy] = useState(false);
   /** Pièce en cours d'export ou d'ouverture (`all` : fiche complète du véhicule). */
   const [exporting, setExporting] = useState<string | null>(null);
+  /** Échec d'ouverture ou d'export, affiché sous le bouton touché (`all` ou id de la pièce). */
+  const [fileError, setFileError] = useState<{ target: string; text: string } | null>(null);
   const label = (type: string) => t(DOC_TYPE_LABELS[type] ?? type);
 
   const items = checklist.data ?? [];
@@ -89,23 +91,23 @@ export function DocumentDossier({
     }
   }
 
-  async function runFileAction(key: string, action: () => Promise<void>) {
+  async function runFileAction(key: string, target: string, action: () => Promise<void>) {
     if (exporting) return;
     setExporting(key);
-    setError(null);
+    setFileError(null);
     try {
       await action();
     } catch (err) {
-      setError(errorMessage(err, "Export impossible."));
+      setFileError({ target, text: errorMessage(err, "Export impossible.") });
     } finally {
       setExporting(null);
     }
   }
 
   const exportContext = { vehiclePlate: vehicle?.licensePlate, vehicleLabel: vehicle?.label, ownerName };
-  const openDoc = (d: DocumentResponse) => void runFileAction(`open:${d.id}`, () => openDocumentFile(d));
-  const exportDoc = (d: DocumentResponse) => void runFileAction(`pdf:${d.id}`, () => exportDocumentPdf(d, exportContext));
-  const exportAll = () => vehicle && void runFileAction("all", () => exportVehicleSheetPdf(vehicle, inForce));
+  const openDoc = (d: DocumentResponse) => void runFileAction(`open:${d.id}`, d.id, () => openDocumentFile(d));
+  const exportDoc = (d: DocumentResponse) => void runFileAction(`pdf:${d.id}`, d.id, () => exportDocumentPdf(d, exportContext));
+  const exportAll = () => vehicle && void runFileAction("all", "all", () => exportVehicleSheetPdf(vehicle, inForce));
 
   async function toggleHistory() {
     if (history) {
@@ -134,6 +136,7 @@ export function DocumentDossier({
           onPress={exportAll}
         />
       ) : null}
+      {fileError?.target === "all" ? <InlineMessage text={fileError.text} /> : null}
 
       <GlassCard style={blocking.length > 0 ? { borderColor: tint(colors.danger, 0.5) } : undefined}>
         <View style={styles.summary}>
@@ -264,6 +267,7 @@ export function DocumentDossier({
                   <Text style={styles.actionText}>{t("Exporter en PDF")}</Text>
                 </Pressable>
               </View>
+              {fileError?.target === d.id ? <InlineMessage text={fileError.text} /> : null}
             </GlassCard>
           ))}
         </>
