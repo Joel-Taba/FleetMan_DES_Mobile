@@ -1,5 +1,7 @@
 /** Traductions du domaine « trips » (clé = texte français). Fusionnées par src/i18n/core.ts. */
 export const EN: Record<string, string> = {
+  "Indiquez la description et la quantité du chargement ajouté.": "Enter the description and the quantity of the added load.",
+  "Nom d'utilisateur ou téléphone": "Username or phone",
   "Mission reprise après un incident": "Mission resumed after an incident",
   "Interrompue le": "Interrupted on",
   "reprise le": "resumed on",
@@ -44,6 +46,8 @@ export const EN: Record<string, string> = {
 };
 
 export const DE: Record<string, string> = {
+  "Indiquez la description et la quantité du chargement ajouté.": "Geben Sie die Beschreibung und die Menge der hinzugefügten Ladung an.",
+  "Nom d'utilisateur ou téléphone": "Benutzername oder Telefon",
   "Mission reprise après un incident": "Auftrag nach einem Vorfall fortgesetzt",
   "Interrompue le": "Unterbrochen am",
   "reprise le": "fortgesetzt am",
@@ -88,6 +92,8 @@ export const DE: Record<string, string> = {
 };
 
 export const ES: Record<string, string> = {
+  "Indiquez la description et la quantité du chargement ajouté.": "Indique la descripción y la cantidad de la carga añadida.",
+  "Nom d'utilisateur ou téléphone": "Nombre de usuario o teléfono",
   "Mission reprise après un incident": "Misión reanudada tras un incidente",
   "Interrompue le": "Interrumpida el",
   "reprise le": "reanudada el",

@@ -39,6 +39,11 @@ export function LoadChangeCard({
       setMsg({ ok: false, text: t("Choisissez la ligne du manifeste concernée.") });
       return;
     }
+    // Un ajout sans description ni quantité ne dit rien au gestionnaire : il n'est pas envoyé.
+    if (form.changeType === "ADD" && (!form.description.trim() || form.quantity < 1)) {
+      setMsg({ ok: false, text: t("Indiquez la description et la quantité du chargement ajouté.") });
+      return;
+    }
     setBusy(true);
     try {
       const line = details.find((d) => d.id === form.detailId);
