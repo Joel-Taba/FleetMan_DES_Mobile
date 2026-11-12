@@ -8,7 +8,7 @@ import type { BadgeTone } from "@/components/ui/Badge";
 import type { ExpenseResponse } from "@/api/types";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { tr } from "@/i18n";
-import { formatDateTime } from "@/i18n/format";
+import { formatDateTime, formatNumber } from "@/i18n/format";
 import { codeLabel } from "@/i18n/labels";
 import { useNotificationRefresh } from "@/features/notifications/store";
 import { useMyNotifications } from "@/features/driver/hooks";
@@ -81,13 +81,13 @@ export function fuelItem(f: FuelRechargeDetail): DeclarationItem {
   const status = f.expenseStatus ?? "APPROVED";
   const details: string[] = [];
   if (f.stationLabel || f.stationName) details.push(`${tr("Station")} : ${f.stationLabel ?? codeLabel(f.stationName)}`);
-  if (f.odometerKm != null) details.push(`${tr("Kilométrage")} : ${Number(f.odometerKm).toLocaleString()} km`);
+  if (f.odometerKm != null) details.push(`${tr("Kilométrage")} : ${formatNumber(Number(f.odometerKm))} km`);
   if (status === "REJECTED" && f.expenseRejectionReason) details.push(`${tr("Motif")} : ${f.expenseRejectionReason}`);
   if (status === "PENDING" && f.expenseApprovalLevel === "ADMIN") details.push(tr("Validation par l'administrateur"));
   return {
     key: `fuel-${f.id}`,
     kind: "fuel",
-    title: `${tr("Plein")} · ${f.quantity} L · ${Number(f.price).toLocaleString()} XAF`,
+    title: `${tr("Plein")} · ${formatNumber(Number(f.quantity), 2)} L · ${formatNumber(Number(f.price))} XAF`,
     subtitle: [f.vehicleRegistration, formatDateTime(f.rechargeDateTime)].filter(Boolean).join(" · "),
     statusLabel: tr(EXPENSE_STATUS_LABEL[status] ?? status),
     tone: status === "APPROVED" ? "success" : status === "REJECTED" ? "danger" : "warning",

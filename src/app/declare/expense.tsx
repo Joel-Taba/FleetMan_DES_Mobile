@@ -7,6 +7,7 @@ import type { ManualExpenseType } from "@/api/types";
 import { AppHeader, GlassCard, LicensePlate, PillButton, Screen, TextField, DateField } from "@/components/ui";
 import { useOnline } from "@/hooks/useOnline";
 import { tr, useT } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import { ChoiceChips } from "@/features/common/ChoiceChips";
 import { InlineMessage } from "@/features/common/InlineMessage";
 import { PhotoPickerRow } from "@/features/common/PhotoPickerRow";
@@ -99,7 +100,7 @@ export default function ExpenseDeclarationScreen() {
         await pushRecent(driverId, {
           id: created.id,
           kind: "expense",
-          label: `${tr(EXPENSE_TYPE_LABEL[type])} · ${value.toLocaleString()} XAF`,
+          label: `${tr(EXPENSE_TYPE_LABEL[type])} · ${formatNumber(value)} XAF`,
           status: created.status ?? "PENDING",
           at: new Date().toISOString(),
         });

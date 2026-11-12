@@ -137,7 +137,7 @@ export default function VehicleScreen() {
             <GlassCard>
               <StatRow
                 items={[
-                  { icon: Gauge, label: t("Odomètre (km)"), value: op?.odometerReading != null ? formatNumber(op.odometerReading) : "-" },
+                  { icon: Gauge, label: t("Odomètre"), value: op?.odometerReading != null ? `${formatNumber(op.odometerReading)} km` : "-" },
                   { icon: Fuel, label: t("Carburant"), value: op?.fuelLevel ?? "-" },
                   { icon: Settings2, label: t("Boîte"), value: vehicle.transmissionType ? codeLabel(vehicle.transmissionType, "transmission") : "-" },
                   { icon: Users, label: t("Places"), value: vehicle.totalSeatNumber != null ? String(vehicle.totalSeatNumber) : "-" },

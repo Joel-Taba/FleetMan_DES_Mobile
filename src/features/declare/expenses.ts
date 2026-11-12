@@ -7,7 +7,7 @@ import { fetchExpense } from "@/api/driver";
 import type { ExpenseResponse, ManualExpenseType, NotificationPage } from "@/api/types";
 import type { BadgeTone } from "@/components/ui/Badge";
 import { tr } from "@/i18n";
-import { formatDateTime } from "@/i18n/format";
+import { formatDateTime, formatNumber } from "@/i18n/format";
 import { notificationData, notificationEvent, type ServerNotification } from "@/features/notifications/api";
 import { EXPENSE_STATUS_LABEL } from "./api";
 
@@ -103,7 +103,7 @@ export function expenseDetails(e: ExpenseResponse): string[] {
 }
 
 export function expenseTitle(e: ExpenseResponse): string {
-  return `${expenseTypeLabel(e.expenseType)} · ${Number(e.amount).toLocaleString()} XAF`;
+  return `${expenseTypeLabel(e.expenseType)} · ${formatNumber(Number(e.amount))} XAF`;
 }
 
 export function expenseSubtitle(e: ExpenseResponse): string {
