@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
-import { consumeInvalidationNotice } from "@/auth/session";
+import { consumeInvalidationNotice, peekInvalidationNotice } from "@/auth/session";
 import { GlassView, Logo, PillButton, ScreenBackground, TextField } from "@/components/ui";
 import { LANGUAGES, useT } from "@/i18n";
 import { cardShadow, colors, fonts, radius, spacing, tint, type, themedStyles } from "@/theme/tokens";
@@ -46,7 +46,9 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice] = useState(consumeInvalidationNotice);
+  // Reason of a forced logout (account suspended or closed, session expired). The screen can be
+  // mounted twice in a row after the logout, so the reason is kept until the next login attempt.
+  const [notice] = useState(peekInvalidationNotice);
 
   function errorMessage(e: unknown): string {
     if (e instanceof ApiError) {
@@ -68,6 +70,7 @@ export default function LoginScreen() {
       setError(t("Saisissez votre nom d'utilisateur et votre mot de passe."));
       return;
     }
+    consumeInvalidationNotice();
     setSubmitting(true);
     setError(null);
     try {

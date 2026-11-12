@@ -111,6 +111,14 @@ export function consumeInvalidationNotice(): string | null {
   return notice;
 }
 
+/**
+ * Reads the reason without forgetting it: the login screen may be mounted more than once after
+ * a forced logout, it forgets the reason on the next login attempt.
+ */
+export function peekInvalidationNotice(): string | null {
+  return invalidationNotice;
+}
+
 export function onSessionInvalidated(listener: (message?: string) => void): () => void {
   invalidationListeners.add(listener);
   return () => invalidationListeners.delete(listener);
