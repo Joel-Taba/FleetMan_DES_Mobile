@@ -64,14 +64,15 @@ export function TripRow({ trip }: { trip: ApiTrip }) {
           <Text style={styles.km}>{km != null ? `${formatNumber(km, 1)} km` : ""}</Text>
         </View>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing(3), marginTop: spacing(3) }}>
-        <LicensePlate plate={vehicle?.licensePlate ?? "-"} size="sm" />
-        {vehicle ? (
+      {/* Ancien trajet fait avec un véhicule que le chauffeur ne conduit plus : pas de plaque à afficher. */}
+      {vehicle ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing(3), marginTop: spacing(3) }}>
+          <LicensePlate plate={vehicle.licensePlate} size="sm" />
           <Text style={styles.sub} numberOfLines={1}>
             {vehicle.brand} {vehicle.model}
           </Text>
-        ) : null}
-      </View>
+        </View>
+      ) : null}
     </GlassCard>
   );
 }

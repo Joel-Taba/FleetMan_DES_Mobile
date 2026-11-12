@@ -99,14 +99,14 @@ export default function TripDetailScreen() {
           </View>
           <Text style={styles.mission}>{trip.missionObject || t("Tournée")}</Text>
           <Text style={styles.dest}>→ {tripDestination(trip) ?? t("Destination non précisée")}</Text>
-          <View style={styles.plateRow}>
-            <LicensePlate plate={vehicle?.licensePlate ?? "-"} />
-            {vehicle ? (
+          {vehicle ? (
+            <View style={styles.plateRow}>
+              <LicensePlate plate={vehicle.licensePlate} />
               <Text style={styles.small}>
                 {vehicle.brand} {vehicle.model}
               </Text>
-            ) : null}
-          </View>
+            </View>
+          ) : null}
         </GlassCard>
 
         <GlassCard>

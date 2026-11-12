@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useNotificationRefresh } from "@/features/notifications/store";
 import { useAuth } from "@/auth/AuthContext";
+import { ApiError } from "@/api/client";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import {
   fetchAssignedVehicle,
@@ -52,12 +53,44 @@ export function useDriverTripHistory() {
   });
 }
 
+// Lecture d'un véhicule partagée entre les cartes d'une liste : une seule requête par véhicule à la
+// fois, et un véhicule que le serveur refuse (403 : le chauffeur ne le conduit plus, cas des anciens
+// trajets) ou ne connaît plus (404) n'est pas redemandé à chaque carte pendant quelques minutes.
+const VEHICLE_DENIED_TTL_MS = 5 * 60 * 1000;
+const vehicleInFlight = new Map<string, Promise<ApiVehicle | null>>();
+const vehicleDenied = new Map<string, number>();
+
+function fetchVehicleShared(driverId: string, vehicleId: string): Promise<ApiVehicle | null> {
+  const key = `${driverId}:${vehicleId}`;
+  const deniedAt = vehicleDenied.get(key);
+  if (deniedAt && Date.now() - deniedAt < VEHICLE_DENIED_TTL_MS) return Promise.resolve(null);
+  const running = vehicleInFlight.get(key);
+  if (running) return running;
+  const promise = fetchAssignedVehicle(vehicleId)
+    .then((vehicle) => {
+      vehicleDenied.delete(key);
+      return vehicle ?? null;
+    })
+    .catch((err: unknown) => {
+      if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
+        vehicleDenied.set(key, Date.now());
+        return null;
+      }
+      throw err;
+    })
+    .finally(() => vehicleInFlight.delete(key));
+  vehicleInFlight.set(key, promise);
+  return promise;
+}
+
+/** Véhicule d'un trajet, d'un poste ou attitré ; `null` quand le chauffeur n'y a pas (ou plus) accès. */
 export function useDriverVehicle(vehicleId: string | null | undefined) {
-  return useApiQuery<ApiVehicle>(
+  const driverId = useDriverId();
+  return useApiQuery<ApiVehicle | null>(
     `driver:vehicle:${vehicleId ?? "none"}`,
-    () => fetchAssignedVehicle(vehicleId as string),
-    [vehicleId],
-    { enabled: Boolean(vehicleId) }
+    () => fetchVehicleShared(driverId, vehicleId as string),
+    [vehicleId, driverId],
+    { enabled: Boolean(vehicleId) && Boolean(driverId) }
   );
 }
 
