@@ -182,9 +182,9 @@ export default function MessagesScreen() {
               style={({ pressed }) => [styles.send, { opacity: !canSend && !sending ? 0.4 : pressed ? 0.8 : 1 }]}
             >
               {sending ? (
-                <ActivityIndicator size="small" color={colors.text} />
+                <ActivityIndicator size="small" color={colors.onAccent} />
               ) : (
-                <SendHorizontal size={20} color={colors.text} strokeWidth={2.2} />
+                <SendHorizontal size={20} color={colors.onAccent} strokeWidth={2.2} />
               )}
             </Pressable>
           </GlassView>
@@ -210,13 +210,13 @@ function Bubble({ message: m, queued = false }: { message: DriverMessage; queued
           <Text style={styles.broadcastText}>{t("Message à toute la flotte")}</Text>
         </View>
       ) : null}
-      <Text style={[styles.sender, mine && { color: tint("#FFFFFF", 0.85) }]} numberOfLines={1}>
+      <Text style={[styles.sender, mine && { color: tint(colors.onAccent, 0.85) }]} numberOfLines={1}>
         {mine ? t("Vous") : m.senderName || t("Gestionnaire")}
       </Text>
       <Text style={[styles.body, mine && { color: colors.onAccent }]} selectable>
         {m.body}
       </Text>
-      <Text style={[styles.time, mine && { color: tint("#FFFFFF", 0.75) }]}>{formatTime(m.createdAt)}</Text>
+      <Text style={[styles.time, mine && { color: tint(colors.onAccent, 0.75) }]}>{formatTime(m.createdAt)}</Text>
     </>
   );
 
@@ -264,7 +264,7 @@ const styles = themedStyles(() => ({
   right: { alignSelf: "flex-end", alignItems: "flex-end" },
   left: { alignSelf: "flex-start", alignItems: "flex-start" },
   bubble: { paddingHorizontal: spacing(3.5), paddingVertical: spacing(2.5), borderRadius: radius.md + 2 },
-  mine: { backgroundColor: colors.accent, borderBottomRightRadius: 6 },
+  mine: { backgroundColor: colors.bubbleMine, borderBottomRightRadius: 6 },
   theirs: { borderBottomLeftRadius: 6 },
   broadcast: {
     flexDirection: "row",

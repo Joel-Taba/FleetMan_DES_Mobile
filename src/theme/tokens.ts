@@ -22,6 +22,8 @@ const lightColors = {
   ctaTo: "#1F80CE",
   ctaText: "#FFFFFF",
   onAccent: "#FFFFFF",
+  /** Bulle des messages envoyés par le chauffeur (texte en onAccent, contraste 4,5:1 au moins). */
+  bubbleMine: "#1C6FB0",
   /** Remplissages neutres discrets (segments, pistes, fonds d'icônes). */
   track: "rgba(16,36,58,0.07)",
   trackStrong: "rgba(16,36,58,0.12)",
@@ -63,7 +65,9 @@ const darkColors: Palette = {
   ctaFrom: "#3AA3EC",
   ctaTo: "#1F80CE",
   ctaText: "#FFFFFF",
-  onAccent: "#FFFFFF",
+  // Bleu nuit sur le bleu clair du thème sombre : le blanc n'y atteint que 2,4:1.
+  onAccent: "#06233D",
+  bubbleMine: "#4FAEF0",
   track: "rgba(234,242,250,0.07)",
   trackStrong: "rgba(234,242,250,0.14)",
   inputBg: "#0E2236",
