@@ -108,3 +108,20 @@ test("queued result is recognisable", () => {
   assert.equal(rules.isQueued({ id: "x" }), false);
   assert.equal(rules.isQueued(undefined), false);
 });
+
+test("queued stop progress: read from the stored queue, most advanced pending action wins", () => {
+  const T = "/api/v1/trips/t1/stops";
+  const items = [
+    item({ id: "a", kind: "stopArrive", path: `${T}/s1/arrive`, body: { arrivedAt: "2026-11-13T09:57:00" }, createdAt: 1, seq: 1 }),
+    item({ id: "b", kind: "stopComplete", path: `${T}/s1/complete`, body: { arrivedAt: "2026-11-13T09:57:00", completedAt: "x" }, createdAt: 2, seq: 2 }),
+    item({ id: "c", kind: "stopArrive", path: `${T}/s2/arrive`, body: {}, createdAt: 3, seq: 3 }),
+    item({ id: "d", kind: "stopFail", path: `${T}/s3/fail`, state: "failed", createdAt: 4, seq: 4 }),
+    item({ id: "e", kind: "stopArrive", path: "/api/v1/trips/t2/stops/s9/arrive", createdAt: 5, seq: 5 }),
+    item({ id: "f", kind: "stopArrive", path: `${T}/s4/arrive`, userId: "u2", createdAt: 6, seq: 6 }),
+  ];
+  assert.deepEqual(rules.queuedStopProgress(items, "u1", "t1"), {
+    s1: { status: "COMPLETED", arrivedAt: "2026-11-13T09:57:00" },
+    s2: { status: "ARRIVED", arrivedAt: null },
+  });
+  assert.deepEqual(rules.queuedStopProgress(items, null, "t1"), {});
+});

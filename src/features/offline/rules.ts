@@ -152,6 +152,30 @@ export function createClientId(random: () => number = Math.random): string {
   return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`;
 }
 
+export type QueuedStopState = { status: "ARRIVED" | "COMPLETED" | "FAILED"; arrivedAt: string | null };
+
+const STOP_ACTION = /^\/api\/v1\/trips\/([^/]+)\/stops\/([^/]+)\/(arrive|complete|fail)$/;
+const STOP_STATUS = { arrive: "ARRIVED", complete: "COMPLETED", fail: "FAILED" } as const;
+
+/**
+ * Stop progress still waiting in the queue for one trip (stop id → most advanced status and the
+ * arrival time the driver recorded). Read from the stored queue, so the tour keeps its progress
+ * after the app is reopened offline. Refused actions are not counted.
+ */
+export function queuedStopProgress(items: QueueItem[], userId: string | null | undefined, tripId: string): Record<string, QueuedStopState> {
+  const out: Record<string, QueuedStopState> = {};
+  for (const item of pendingOf(items, userId)) {
+    const m = STOP_ACTION.exec(normalizePath(item.path));
+    if (!m || m[1] !== tripId) continue;
+    const stopId = m[2];
+    const body = (item.body ?? {}) as { arrivedAt?: unknown };
+    const arrivedAt = typeof body.arrivedAt === "string" ? body.arrivedAt : null;
+    const prev = out[stopId];
+    out[stopId] = { status: STOP_STATUS[m[3] as keyof typeof STOP_STATUS], arrivedAt: prev?.arrivedAt ?? arrivedAt };
+  }
+  return out;
+}
+
 /** Result of an allowed action saved for later because the network is missing. */
 export type QueuedResult = { queued: true; clientId: string; kind: OfflineKind };
 

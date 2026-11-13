@@ -5,7 +5,8 @@ import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fetchTripSubmissions, stopAction, uploadFile, type PickedFile, type StopAction } from "@/api/driver";
 import { isQueued } from "@/api/client";
-import type { MissionSubmission, TripStop, TripStopStatus } from "@/api/types";
+import type { MissionSubmission, TripStop } from "@/api/types";
+import { useAuth } from "@/auth/AuthContext";
 import {
   AppHeader,
   Badge,
@@ -39,6 +40,8 @@ import { LoadChangeCard } from "@/features/trip/LoadChangeCard";
 import { StopList } from "@/features/trip/StopList";
 import { useLiveRefresh } from "@/features/trip/useLiveRefresh";
 import { TrackingCard } from "@/features/tracking/TrackingCard";
+import { useOfflineQueue } from "@/features/offline/hooks";
+import { queuedStopProgress } from "@/features/offline/rules";
 import { colors, fonts, monoFont, radius, spacing, themedStyles } from "@/theme/tokens";
 
 const STOP_RANK: Record<string, number> = { PENDING: 0, ARRIVED: 1, COMPLETED: 2, FAILED: 2, SKIPPED: 2 };
@@ -52,18 +55,26 @@ const STOP_RANK: Record<string, number> = { PENDING: 0, ARRIVED: 1, COMPLETED: 2
 export default function ActiveTripScreen() {
   const { t } = useT();
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
   const { data, loading, error, refetch } = useDriverActiveTrip();
   const trip = data ?? null;
   const { data: vehicle } = useDriverVehicle(trip?.vehicleId);
-  // Actions mises en file hors ligne : l'arrêt avance localement pour que la tournée continue ;
+  // Actions mises en file hors ligne : l'arrêt avance localement pour que la tournée continue,
+  // lu dans la file enregistrée (l'avancement survit à la réouverture de l'app hors réseau) ;
   // l'état du serveur reprend la main dès qu'il est au moins aussi avancé (file envoyée).
-  const [offlineStatus, setOfflineStatus] = useState<Record<string, TripStopStatus>>({});
+  const { pending: queuedItems } = useOfflineQueue();
+  const userId = user?.id;
+  const tripKey = trip?.id;
+  const offlineStatus = useMemo(
+    () => (tripKey ? queuedStopProgress(queuedItems, userId, tripKey) : {}),
+    [queuedItems, userId, tripKey]
+  );
   const stops = useMemo(
     () =>
       (trip?.stops ?? []).map((s) => {
         const local = offlineStatus[s.id];
-        if (!local || STOP_RANK[s.status] >= STOP_RANK[local]) return s;
-        return { ...s, status: local, arrivedAt: s.arrivedAt ?? new Date().toISOString() };
+        if (!local || STOP_RANK[s.status] >= STOP_RANK[local.status]) return s;
+        return { ...s, status: local.status, arrivedAt: s.arrivedAt ?? local.arrivedAt ?? localIsoNow() };
       }),
     [trip, offlineStatus]
   );
@@ -125,8 +136,6 @@ export default function ActiveTripScreen() {
     try {
       const result = await stopAction(trip.id, stop.id, action, body);
       if (isQueued(result)) {
-        const next: TripStopStatus = action === "arrive" ? "ARRIVED" : action === "complete" ? "COMPLETED" : "FAILED";
-        setOfflineStatus((m) => ({ ...m, [stop.id]: next }));
         setMessage({
           ok: true,
           text: t(action === "arrive"
