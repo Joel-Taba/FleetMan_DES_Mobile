@@ -1,4 +1,5 @@
-// Unit tests of the offline queue rules (src/features/offline/rules.ts), no test runner needed:
+// Unit tests of the offline queue rules (src/features/offline/rules.ts), no test runner needed
+// (the store and replay loop are covered by scripts/offline-sync.test.mjs):
 //   node --test scripts/offline-rules.test.mjs
 // The TypeScript module is transpiled in memory with the project's `typescript` package.
 import assert from "node:assert/strict";
