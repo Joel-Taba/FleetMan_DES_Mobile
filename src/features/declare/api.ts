@@ -2,6 +2,7 @@
 // lib/operations/api.ts).
 import { apiFetch, type MaybeQueued } from "@/api/client";
 import type { FuelRechargeResponse, MaintenanceResponse } from "@/api/types";
+import { localIsoNow } from "../driver/rules";
 
 export type FuelRechargeDetail = FuelRechargeResponse & {
   stationLabel?: string | null;
@@ -44,8 +45,12 @@ export function declareFuel(body: {
   receiptUrl?: string;
   receiptName?: string;
   receiptMime?: string;
+  rechargedAt?: string;
 }) {
-  return apiFetch<MaybeQueued<FuelRechargeDetail>>("/api/v1/operations/fuel-recharges", { method: "POST", body });
+  // The refuel time is the time of the tap, also when the declaration waits offline
+  // (otherwise the server would date it when the queue is sent).
+  const payload = { ...body, rechargedAt: body.rechargedAt ?? localIsoNow() };
+  return apiFetch<MaybeQueued<FuelRechargeDetail>>("/api/v1/operations/fuel-recharges", { method: "POST", body: payload });
 }
 
 /** Demande de maintenance : le gestionnaire la planifie, la démarre, la clôt ou l'annule. */
