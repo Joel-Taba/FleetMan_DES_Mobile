@@ -13,6 +13,7 @@ import { ChoiceChips } from "../common/ChoiceChips";
 import { InlineMessage } from "../common/InlineMessage";
 import { PhotoPickerRow } from "../common/PhotoPickerRow";
 import { currentCoords, validatePicked, type Coords } from "../common/media";
+import { localIsoNow } from "../driver/rules";
 import { parseLocalDateTime } from "./datetime";
 
 const TYPES = ["ACCIDENT", "BREAKDOWN", "THEFT", "VANDALISM", "TRAFFIC_VIOLATION", "OTHER"];
@@ -80,7 +81,9 @@ export function IncidentForm({
       setLocalError(t("Décrivez ce qui s'est passé."));
       return;
     }
-    let when: string | undefined;
+    // "Now" is the time of the tap, also when the report waits offline (else the server would
+    // date it at the time the queue is sent).
+    let when: string = localIsoNow();
     if (occurredAt.trim()) {
       const parsed = parseLocalDateTime(occurredAt);
       if (!parsed) {
