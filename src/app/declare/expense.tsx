@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { Banknote, Check, ReceiptText } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { isQueued } from "@/api/client";
 import { createExpense, uploadFile, type PickedFile } from "@/api/driver";
 import type { ManualExpenseType } from "@/api/types";
 import { AppHeader, GlassCard, LicensePlate, PillButton, Screen, TextField, DateField } from "@/components/ui";
@@ -15,6 +16,7 @@ import { errorMessage, validatePicked } from "@/features/common/media";
 import { parseLocalDateTime } from "@/features/declare/datetime";
 import { EXPENSE_TYPE_LABEL, MANUAL_EXPENSE_TYPES, rememberExpense } from "@/features/declare/expenses";
 import { pushRecent } from "@/features/declare/recent";
+import { queuedMessage } from "@/features/offline/hooks";
 import { useDriverActiveTrip, useDriverId, useDriverProfile, useDriverVehicle } from "@/features/driver/hooks";
 import { colors, fonts, radius, spacing, tint, themedStyles } from "@/theme/tokens";
 
@@ -49,6 +51,7 @@ export default function ExpenseDeclarationScreen() {
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [queued, setQueued] = useState(false);
 
   // Même règle que le serveur : véhicule attitré, sinon celui du trajet en cours.
   const vehicleId = profile.data?.assignedVehicleId || activeTrip.data?.vehicleId || null;
@@ -85,7 +88,7 @@ export default function ExpenseDeclarationScreen() {
           setWarning(t("Justificatif non envoyé : la dépense est enregistrée sans photo."));
         }
       }
-      const created = await createExpense({
+      const result = await createExpense({
         expenseType: type,
         amount: value,
         vehicleId,
@@ -95,6 +98,20 @@ export default function ExpenseDeclarationScreen() {
         receiptName: uploaded?.originalName,
         receiptMime: uploaded?.mimeType,
       });
+      // Offline: the expense waits in the queue and is sent when the network returns.
+      if (isQueued(result)) {
+        setQueued(true);
+        await pushRecent(driverId, {
+          id: result.clientId,
+          kind: "expense",
+          label: `${tr(EXPENSE_TYPE_LABEL[type])} · ${formatNumber(value)} XAF`,
+          status: "PENDING",
+          at: new Date().toISOString(),
+        });
+        setSubmitted(true);
+        return;
+      }
+      const created = result;
       if (created?.id) {
         await rememberExpense(driverId, created.id);
         await pushRecent(driverId, {
@@ -120,8 +137,10 @@ export default function ExpenseDeclarationScreen() {
           <View style={styles.doneIcon}>
             <Check size={40} color={colors.success} />
           </View>
-          <Text style={styles.doneTitle}>{t("Dépense envoyée")}</Text>
-          <Text style={styles.doneText}>{t("Dépense envoyée à votre gestionnaire pour validation.")}</Text>
+          <Text style={styles.doneTitle}>{queued ? t("Dépense enregistrée hors ligne") : t("Dépense envoyée")}</Text>
+          <Text style={styles.doneText}>
+            {queued ? queuedMessage() : t("Dépense envoyée à votre gestionnaire pour validation.")}
+          </Text>
           <Text style={styles.doneText}>{t("Suivez sa réponse dans « Mes déclarations récentes ».")}</Text>
           {warning ? <InlineMessage text={warning} tone="warning" /> : null}
           <View style={{ alignSelf: "stretch", marginTop: spacing(4) }}>

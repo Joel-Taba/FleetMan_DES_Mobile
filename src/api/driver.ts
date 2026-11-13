@@ -320,7 +320,7 @@ export function fetchMyUnreadMessageCount() {
 
 /** Dépense déclarée par le chauffeur : en attente, le gestionnaire est notifié (EXPENSE_SUBMITTED). */
 export function createExpense(body: import("@/api/types").CreateExpenseInput) {
-  return apiFetch<import("@/api/types").ExpenseResponse>("/api/v1/budget/expenses", { method: "POST", body });
+  return apiFetch<MaybeQueued<import("@/api/types").ExpenseResponse>>("/api/v1/budget/expenses", { method: "POST", body });
 }
 
 /** Détail (statut, motif de rejet) d'une dépense dont le chauffeur est l'auteur ou le concerné. */

@@ -64,6 +64,8 @@ export const EN: Record<string, string> = {
   "Choisissez une date de début et une date de fin après le début.": "Choose a start date and an end date after it.",
   "Date invalide.": "Invalid date.",
   "J'ai un code d'activation": "I have an activation code",
+  "Dépense enregistrée hors ligne": "Expense saved offline",
+  "Hors ligne : dernières données reçues affichées": "Offline: showing the last data received",
 };
 
 export const DE: Record<string, string> = {
@@ -131,6 +133,8 @@ export const DE: Record<string, string> = {
   "Choisissez une date de début et une date de fin après le début.": "Wählen Sie ein Start- und ein späteres Enddatum.",
   "Date invalide.": "Ungültiges Datum.",
   "J'ai un code d'activation": "Ich habe einen Aktivierungscode",
+  "Dépense enregistrée hors ligne": "Ausgabe offline gespeichert",
+  "Hors ligne : dernières données reçues affichées": "Offline: zuletzt empfangene Daten werden angezeigt",
 };
 
 export const ES: Record<string, string> = {
@@ -198,4 +202,6 @@ export const ES: Record<string, string> = {
   "Choisissez une date de début et une date de fin après le début.": "Elija una fecha de inicio y una fecha de fin posterior.",
   "Date invalide.": "Fecha no válida.",
   "J'ai un code d'activation": "Tengo un código de activación",
+  "Dépense enregistrée hors ligne": "Gasto guardado sin conexión",
+  "Hors ligne : dernières données reçues affichées": "Sin conexión: se muestran los últimos datos recibidos",
 };

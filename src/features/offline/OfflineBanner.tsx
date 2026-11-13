@@ -18,7 +18,7 @@ export function withCount(text: string, n: number): string {
 
 /**
  * App-wide frame of the offline queue: starts the automatic replay and shows a discreet banner
- * above the screens while actions wait or were refused (tap: /sync). When it shows, the banner
+ * above the screens while offline, or while actions wait or were refused (tap: /sync). When it shows, the banner
  * takes the top safe-area inset and the screens below get 0, so nothing is padded twice.
  */
 export function OfflineFrame({ enabled, children }: { enabled: boolean; children: ReactNode }) {
@@ -30,7 +30,8 @@ export function OfflineFrame({ enabled, children }: { enabled: boolean; children
 
   useEffect(() => startOfflineSync(), []);
 
-  const visible = enabled && (pending.length > 0 || failed.length > 0 || syncing);
+  // Also shown offline with nothing waiting: the screens then show the last data received.
+  const visible = enabled && (pending.length > 0 || failed.length > 0 || syncing || !online);
   const childInsets = useMemo(() => (visible ? { ...insets, top: 0 } : insets), [visible, insets]);
 
   let tone: string = colors.warning;
@@ -44,6 +45,9 @@ export function OfflineFrame({ enabled, children }: { enabled: boolean; children
     parts.push(
       withCount(online ? t("{n} action(s) en attente d'envoi") : t("Hors ligne : {n} action(s) en attente"), pending.length)
     );
+  }
+  if (!syncing && pending.length === 0 && failed.length === 0 && !online) {
+    parts.push(t("Hors ligne : dernières données reçues affichées"));
   }
   if (!syncing && failed.length > 0) {
     if (pending.length === 0) {
