@@ -24,6 +24,7 @@ import { formatDate, formatDateTime, formatNumber } from "@/i18n/format";
 import { useDriverTripHistory, useDriverVehicle } from "@/features/driver/hooks";
 import { durationLabel, hhmm, stopProgress, tripDestination, tripDistance, tripStatusLabel, tripStatusTone } from "@/features/driver/rules";
 import { InterruptionCard } from "@/features/trip/InterruptionCard";
+import { TripExpensesSection } from "@/features/trip-expenses/TripExpensesSection";
 import { StopList } from "@/features/trip/StopList";
 import { useLiveRefresh } from "@/features/trip/useLiveRefresh";
 import { colors, fonts, monoFont, spacing, themedStyles } from "@/theme/tokens";
@@ -155,6 +156,7 @@ export default function TripDetailScreen() {
         </GlassCard>
 
         <InterruptionCard trip={trip} />
+        <TripExpensesSection trip={trip} />
 
         {trip.status === "DEPARTED" || trip.status === "ARRIVED" ? (
           <PillButton label={t("Voir la course active")} icon={ArrowRight} onPress={() => router.replace("/trip/active")} />
