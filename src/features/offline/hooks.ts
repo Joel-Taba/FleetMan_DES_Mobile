@@ -55,6 +55,7 @@ export const OFFLINE_KIND_LABEL: Record<OfflineKind, string> = {
   vehicleOperational: "Relevé du véhicule",
   message: "Message au gestionnaire",
   expense: "Dépense",
+  checklist: "Check-list avant départ",
 };
 
 /** Short reminder of what the action carries (message text, litres, subject…). */

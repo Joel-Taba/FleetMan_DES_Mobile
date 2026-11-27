@@ -24,6 +24,7 @@ import { formatDate, formatDateTime, formatNumber } from "@/i18n/format";
 import { useDriverTripHistory, useDriverVehicle } from "@/features/driver/hooks";
 import { durationLabel, hhmm, stopProgress, tripDestination, tripDistance, tripStatusLabel, tripStatusTone } from "@/features/driver/rules";
 import { InterruptionCard } from "@/features/trip/InterruptionCard";
+import { ChecklistSummaryCard } from "@/features/checklist/ChecklistSummaryCard";
 import { StopList } from "@/features/trip/StopList";
 import { useLiveRefresh } from "@/features/trip/useLiveRefresh";
 import { colors, fonts, monoFont, spacing, themedStyles } from "@/theme/tokens";
@@ -159,6 +160,7 @@ export default function TripDetailScreen() {
         {trip.status === "DEPARTED" || trip.status === "ARRIVED" ? (
           <PillButton label={t("Voir la course active")} icon={ArrowRight} onPress={() => router.replace("/trip/active")} />
         ) : null}
+        {planned ? <ChecklistSummaryCard tripId={trip.id} /> : null}
         {planned ? (
           <GlassCard>
             <Text style={styles.small}>{t("Le départ est enregistré par votre gestionnaire.")}</Text>
