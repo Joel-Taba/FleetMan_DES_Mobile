@@ -21,6 +21,7 @@ import { durationLabel, needsAck, stopProgress, tripDestination, tripDistance } 
 import { TripRow } from "@/features/driver/TripCard";
 import { pastTrips, upcomingTrips } from "@/features/trip/tripLists";
 import { useLiveRefresh } from "@/features/trip/useLiveRefresh";
+import { CrewTripsSection } from "@/features/crew/CrewTripsSection";
 import { colors, fonts, monoFont, spacing, themedStyles } from "@/theme/tokens";
 
 /** Mes trajets (DriverTrips du web) : course active, accès aux postes, historique. */
@@ -90,6 +91,8 @@ export default function TripsScreen() {
             onPress={() => router.push("/assignments")}
           />
         </GlassCard>
+
+        <CrewTripsSection />
 
         <SectionHeader title={t("Trajets à venir")} />
         {upcoming.length === 0 ? (
