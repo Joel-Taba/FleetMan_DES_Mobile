@@ -46,6 +46,7 @@ export function tripStatusLabel(status: string) {
     SCHEDULED: "Créé",
     DEPARTED: "En cours",
     ARRIVED: "Livraisons terminées",
+    RETURN_DECLARED: "Retour à valider",
     MISSED: "Manqué",
     ONGOING: "En cours",
     COMPLETED: "Terminé",
@@ -62,6 +63,8 @@ export function tripStatusTone(status: string): Tone {
       return "warning";
     case "COMPLETED":
       return "success";
+    case "RETURN_DECLARED":
+      return "default";
     case "CANCELLED":
     case "MISSED":
       return "danger";

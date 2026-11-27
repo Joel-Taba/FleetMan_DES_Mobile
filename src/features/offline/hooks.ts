@@ -56,6 +56,7 @@ export const OFFLINE_KIND_LABEL: Record<OfflineKind, string> = {
   message: "Message au gestionnaire",
   expense: "Dépense",
   checklist: "Check-list avant départ",
+  returnDeclaration: "Déclaration de retour",
 };
 
 /** Short reminder of what the action carries (message text, litres, subject…). */
@@ -82,6 +83,11 @@ export function describeItem(item: QueueItem): string {
       break;
     case "expense":
       detail = [text(b.amount) ? `${text(b.amount)} XAF` : "", text(b.description) || text(b.label)].filter(Boolean).join(" · ");
+      break;
+    case "returnDeclaration":
+      detail = [b.returnKmIndex != null ? `${text(b.returnKmIndex)} km` : "", b.returnFuelIndex != null ? `${text(b.returnFuelIndex)} L` : ""]
+        .filter(Boolean)
+        .join(" · ");
       break;
     default:
       detail = "";
