@@ -66,6 +66,7 @@ function RootNavigator() {
           <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
           <Stack.Screen name="trip/active" />
           <Stack.Screen name="trip/[id]" />
+          <Stack.Screen name="trip/checklist/[id]" />
           <Stack.Screen name="assignments" />
           <Stack.Screen name="notifications" />
           <Stack.Screen name="messages" />
