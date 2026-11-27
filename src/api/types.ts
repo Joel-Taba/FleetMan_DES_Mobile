@@ -521,7 +521,7 @@ export type MessageUnreadCount = { unread: number };
 // ── Dépenses déclarées par le chauffeur (péage, amende, autre) ──────────────
 
 /** Types de dépense qu'un chauffeur peut déclarer à la main (BDG_028 pour les autres). */
-export type ManualExpenseType = "TOLL" | "FINE" | "OTHER";
+export type ManualExpenseType = "TOLL" | "PARKING" | "MEAL" | "LODGING" | "FINE" | "OTHER";
 
 /** GET/POST /api/v1/budget/expenses : statut PENDING puis APPROVED ou REJECTED (motif). */
 export type ExpenseResponse = {
@@ -544,6 +544,27 @@ export type ExpenseResponse = {
   receiptUrl?: string | null;
   receiptName?: string | null;
   receiptMime?: string | null;
+  /** Trajet pendant lequel le frais a été engagé (null si aucun). */
+  tripId?: string | null;
+};
+
+/** Montants d'un groupe de frais du trajet (rejetés à part ; committed = approuvé + en attente). */
+export type TripExpenseAmounts = { approved: number; pending: number; rejected: number; committed: number; count: number };
+
+/** GET /api/v1/trips/{id}/expenses : frais du trajet, totaux et délai de déclaration. */
+export type TripExpensesResponse = {
+  tripId: string;
+  tripCode: string | null;
+  tripStatus: string;
+  vehicleId: string | null;
+  vehiclePlate: string | null;
+  canDeclare: boolean;
+  declarableUntil: string | null;
+  expenses: ExpenseResponse[];
+  totals: TripExpenseAmounts;
+  byType: Record<string, TripExpenseAmounts>;
+  fuelConsumedLiters: number | null;
+  refueledLiters: number | null;
 };
 
 export type CreateExpenseInput = {
