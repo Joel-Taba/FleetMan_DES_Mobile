@@ -11,10 +11,13 @@ import { formatDateTime, formatNumber } from "@/i18n/format";
 import { notificationData, notificationEvent, type ServerNotification } from "@/features/notifications/api";
 import { EXPENSE_STATUS_LABEL } from "./api";
 
-export const MANUAL_EXPENSE_TYPES: ManualExpenseType[] = ["TOLL", "FINE", "OTHER"];
+export const MANUAL_EXPENSE_TYPES: ManualExpenseType[] = ["TOLL", "PARKING", "MEAL", "LODGING", "FINE", "OTHER"];
 
 export const EXPENSE_TYPE_LABEL: Record<ManualExpenseType, string> = {
   TOLL: "Péage",
+  PARKING: "Stationnement",
+  MEAL: "Repas",
+  LODGING: "Hébergement",
   FINE: "Amende",
   OTHER: "Autre",
 };

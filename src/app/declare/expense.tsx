@@ -1,9 +1,9 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Banknote, Check, ReceiptText } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { isQueued } from "@/api/client";
-import { createExpense, uploadFile, type PickedFile } from "@/api/driver";
+import { createExpense, createTripExpense, uploadFile, type PickedFile } from "@/api/driver";
 import type { ManualExpenseType } from "@/api/types";
 import { AppHeader, GlassCard, LicensePlate, PillButton, Screen, TextField, DateField } from "@/components/ui";
 import { useOnline } from "@/hooks/useOnline";
@@ -41,6 +41,9 @@ export default function ExpenseDeclarationScreen() {
   const profile = useDriverProfile();
   const activeTrip = useDriverActiveTrip();
   const online = useOnline();
+  // Depuis un trajet (actif ou terminé depuis moins de 48 h) : frais rattaché à ce trajet et à son véhicule.
+  const params = useLocalSearchParams<{ tripId?: string; vehicleId?: string; tripCode?: string }>();
+  const tripId = typeof params.tripId === "string" && params.tripId ? params.tripId : null;
 
   const [type, setType] = useState<ManualExpenseType>("TOLL");
   const [amount, setAmount] = useState("");
@@ -54,11 +57,21 @@ export default function ExpenseDeclarationScreen() {
   const [queued, setQueued] = useState(false);
 
   // Même règle que le serveur : véhicule attitré, sinon celui du trajet en cours.
-  const vehicleId = profile.data?.assignedVehicleId || activeTrip.data?.vehicleId || null;
+  const vehicleId =
+    (tripId ? (typeof params.vehicleId === "string" ? params.vehicleId : null) : null) ||
+    profile.data?.assignedVehicleId ||
+    activeTrip.data?.vehicleId ||
+    null;
   const vehicle = useDriverVehicle(vehicleId);
-  const noVehicle = !profile.loading && !activeTrip.loading && profile.data !== undefined && !vehicleId;
+  const noVehicle = !tripId && !profile.loading && !activeTrip.loading && profile.data !== undefined && !vehicleId;
 
-  const header = <AppHeader title={t("Déclarer une dépense")} onBack={() => router.back()} />;
+  const header = (
+    <AppHeader
+      title={tripId ? t("Déclarer un frais du trajet") : t("Déclarer une dépense")}
+      subtitle={tripId && params.tripCode ? String(params.tripCode) : undefined}
+      onBack={() => router.back()}
+    />
+  );
 
   function pickReceipt(file: PickedFile) {
     const invalid = validatePicked(file);
@@ -88,16 +101,16 @@ export default function ExpenseDeclarationScreen() {
           setWarning(t("Justificatif non envoyé : la dépense est enregistrée sans photo."));
         }
       }
-      const result = await createExpense({
+      const body = {
         expenseType: type,
         amount: value,
-        vehicleId,
         description: description.trim() || undefined,
         expenseDate: date,
         receiptUrl: uploaded?.fileUrl,
         receiptName: uploaded?.originalName,
         receiptMime: uploaded?.mimeType,
-      });
+      };
+      const result = tripId ? await createTripExpense(tripId, body) : await createExpense({ ...body, vehicleId });
       // Offline: the expense waits in the queue and is sent when the network returns.
       if (isQueued(result)) {
         setQueued(true);

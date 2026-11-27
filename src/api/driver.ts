@@ -323,6 +323,16 @@ export function createExpense(body: import("@/api/types").CreateExpenseInput) {
   return apiFetch<MaybeQueued<import("@/api/types").ExpenseResponse>>("/api/v1/budget/expenses", { method: "POST", body });
 }
 
+/** Frais rattaché à un trajet (chauffeur du trajet) : POST /api/v1/trips/{id}/expenses, mis en file hors ligne. */
+export function createTripExpense(tripId: string, body: Omit<import("@/api/types").CreateExpenseInput, "vehicleId">) {
+  return apiFetch<MaybeQueued<import("@/api/types").ExpenseResponse>>(`/api/v1/trips/${tripId}/expenses`, { method: "POST", body });
+}
+
+/** Frais du trajet et leurs totaux. */
+export function fetchTripExpenses(tripId: string) {
+  return apiFetch<import("@/api/types").TripExpensesResponse>(`/api/v1/trips/${tripId}/expenses`);
+}
+
 /** Détail (statut, motif de rejet) d'une dépense dont le chauffeur est l'auteur ou le concerné. */
 export function fetchExpense(id: string) {
   return apiFetch<import("@/api/types").ExpenseResponse>(`/api/v1/budget/expenses/${id}`);

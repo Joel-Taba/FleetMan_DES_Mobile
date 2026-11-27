@@ -37,6 +37,7 @@ const RULES: { kind: OfflineKind; method: QueueMethod; pattern: RegExp }[] = [
   { kind: "expense", method: "POST", pattern: /^\/api\/v1\/budget\/expenses$/ },
   { kind: "checklist", method: "PUT", pattern: new RegExp(`^/api/v1/trips/${ID}/checklist$`) },
   { kind: "returnDeclaration", method: "POST", pattern: new RegExp(`^/api/v1/trips/${ID}/return-declaration$`) },
+  { kind: "expense", method: "POST", pattern: new RegExp(`^/api/v1/trips/${ID}/expenses$`) },
 ];
 
 /** Path without origin, query string or trailing slash (`https://host/api/v1/x/?a=1` → `/api/v1/x`). */

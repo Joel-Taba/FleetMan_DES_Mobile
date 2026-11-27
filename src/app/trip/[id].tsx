@@ -26,6 +26,7 @@ import { durationLabel, hhmm, stopProgress, tripDestination, tripDistance, tripS
 import { ReturnDeclarationCard } from "@/features/trip/ReturnDeclarationCard";
 import { InterruptionCard } from "@/features/trip/InterruptionCard";
 import { ChecklistSummaryCard } from "@/features/checklist/ChecklistSummaryCard";
+import { TripExpensesSection } from "@/features/trip-expenses/TripExpensesSection";
 import { StopList } from "@/features/trip/StopList";
 import { useLiveRefresh } from "@/features/trip/useLiveRefresh";
 import { colors, fonts, monoFont, spacing, themedStyles } from "@/theme/tokens";
@@ -157,6 +158,7 @@ export default function TripDetailScreen() {
         </GlassCard>
 
         <InterruptionCard trip={trip} />
+        <TripExpensesSection trip={trip} />
 
         {trip.status === "RETURN_DECLARED" ? <ReturnDeclarationCard trip={trip} /> : null}
         {trip.status === "DEPARTED" || trip.status === "ARRIVED" ? (

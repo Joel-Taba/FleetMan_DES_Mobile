@@ -36,6 +36,7 @@ import {
 } from "@/features/driver/rules";
 import { CurrentStopCard, type Handled, type StopMode } from "@/features/trip/CurrentStopCard";
 import { InterruptionCard } from "@/features/trip/InterruptionCard";
+import { TripExpensesSection } from "@/features/trip-expenses/TripExpensesSection";
 import { LoadChangeCard } from "@/features/trip/LoadChangeCard";
 import { ReturnDeclarationCard } from "@/features/trip/ReturnDeclarationCard";
 import { StopList } from "@/features/trip/StopList";
@@ -350,6 +351,7 @@ export default function ActiveTripScreen() {
         <StopList stops={stops} details={details} currentId={current?.id} />
 
         {enRoute ? <LoadChangeCard trip={trip} submissions={submissions} onSubmitted={setSubmissions} /> : null}
+        <TripExpensesSection trip={trip} />
       </ScrollView>
 
       {primary ? (
