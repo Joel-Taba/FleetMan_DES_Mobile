@@ -26,6 +26,8 @@ import { durationLabel, hhmm, stopProgress, tripDestination, tripDistance, tripS
 import { InterruptionCard } from "@/features/trip/InterruptionCard";
 import { StopList } from "@/features/trip/StopList";
 import { useLiveRefresh } from "@/features/trip/useLiveRefresh";
+import { useMyCrewTrips } from "@/features/crew/hooks";
+import { TripCrewCard } from "@/features/crew/TripCrewCard";
 import { colors, fonts, monoFont, spacing, themedStyles } from "@/theme/tokens";
 
 function Fact({ label, value }: { label: string; value: string | null | undefined }) {
@@ -46,7 +48,10 @@ export default function TripDetailScreen() {
   const { t } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const history = useDriverTripHistory();
-  const trip = (history.data ?? []).find((x) => x.id === id) ?? null;
+  // Trajet du chauffeur principal, ou trajet où il est équipier (rôle rappelé dans la carte Équipage).
+  const crewTrips = useMyCrewTrips();
+  const crewEntry = (crewTrips.data ?? []).find((c) => c.trip.id === id) ?? null;
+  const trip = (history.data ?? []).find((x) => x.id === id) ?? crewEntry?.trip ?? null;
   const { data: vehicle } = useDriverVehicle(trip?.vehicleId);
   const [submissions, setSubmissions] = useState<MissionSubmission[]>([]);
   const tripId = trip?.id;
@@ -65,14 +70,14 @@ export default function TripDetailScreen() {
   }, [tripId, planned]);
 
   // Modifications du gestionnaire (horaire, arrêts, annulation) relues au retour sur l'écran.
-  const { pulling, onPull } = useLiveRefresh(() => Promise.all([history.refetch(), loadSubmissions()]), 60_000);
+  const { pulling, onPull } = useLiveRefresh(() => Promise.all([history.refetch(), crewTrips.refetch(), loadSubmissions()]), 60_000);
 
   const header = <AppHeader title={trip?.tripCode ?? t("Trajet")} subtitle={trip ? formatDate(trip.startDate) : undefined} onBack={() => router.back()} />;
 
   if (!trip) {
     return (
       <Screen header={header}>
-        {history.loading ? (
+        {history.loading || crewTrips.loading ? (
           <LoadingState />
         ) : history.error ? (
           <ErrorState message={history.error} onRetry={() => void history.refetch()} />
@@ -108,6 +113,8 @@ export default function TripDetailScreen() {
             </View>
           ) : null}
         </GlassCard>
+
+        <TripCrewCard tripId={trip.id} myRole={crewEntry?.role ?? null} />
 
         <GlassCard>
           <StatRow

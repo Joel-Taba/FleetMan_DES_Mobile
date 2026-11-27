@@ -23,7 +23,10 @@ import {
 import { useT } from "@/i18n";
 import { formatNumber } from "@/i18n/format";
 import { errorMessage, validatePicked } from "@/features/common/media";
-import { useDriverActiveTrip, useDriverVehicle } from "@/features/driver/hooks";
+import { useDriverVehicle } from "@/features/driver/hooks";
+import { useActiveTripWithCrew } from "@/features/crew/hooks";
+import { TripCrewCard } from "@/features/crew/TripCrewCard";
+import { crewCanDrive } from "@/features/crew/rules";
 import {
   expectedQty,
   hhmm,
@@ -56,8 +59,11 @@ export default function ActiveTripScreen() {
   const { t } = useT();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { data, loading, error, refetch } = useDriverActiveTrip();
+  // Équipage (084) : sans trajet à lui, le chauffeur voit le trajet en cours dont il est équipier ;
+  // le second chauffeur sert les arrêts et partage la position, l'assistant lit seulement.
+  const { data, loading, error, refetch, crewRole } = useActiveTripWithCrew();
   const trip = data ?? null;
+  const canDrive = crewCanDrive(crewRole);
   const { data: vehicle } = useDriverVehicle(trip?.vehicleId);
   // Actions mises en file hors ligne : l'arrêt avance localement pour que la tournée continue,
   // lu dans la file enregistrée (l'avancement survit à la réouverture de l'app hors réseau) ;
@@ -244,7 +250,7 @@ export default function ActiveTripScreen() {
   return (
     <Screen header={header} scroll={false} padded={false}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: (primary ? 120 : spacing(8)) + insets.bottom }]}
+        contentContainerStyle={[styles.content, { paddingBottom: (primary && canDrive ? 120 : spacing(8)) + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void onPull()} tintColor={colors.accentSoft} />}
@@ -300,11 +306,13 @@ export default function ActiveTripScreen() {
         </GlassCard>
 
         {/* Partage de la position (premier plan) pendant que le trajet est en cours. */}
-        <TrackingCard tripId={trip.id} tripStatus={trip.status} />
+        {canDrive ? <TrackingCard tripId={trip.id} tripStatus={trip.status} /> : null}
 
         <InterruptionCard trip={trip} />
 
-        {enRoute && current ? (
+        <TripCrewCard tripId={trip.id} myRole={crewRole} />
+
+        {enRoute && current && canDrive ? (
           <>
             <CurrentStopCard
               stop={current}
@@ -333,7 +341,7 @@ export default function ActiveTripScreen() {
             ) : null}
             {mode !== null ? <PillButton label={t("Annuler")} variant="ghost" onPress={() => setMode(null)} /> : null}
           </>
-        ) : (
+        ) : enRoute && current ? null : (
           <GlassCard>
             <View style={styles.inline}>
               <Flag size={18} color={colors.accentSoft} />
@@ -350,10 +358,10 @@ export default function ActiveTripScreen() {
         <SectionHeader title={t("Arrêts de la tournée")} />
         <StopList stops={stops} details={details} currentId={current?.id} />
 
-        {enRoute ? <LoadChangeCard trip={trip} submissions={submissions} onSubmitted={setSubmissions} /> : null}
+        {enRoute && !crewRole ? <LoadChangeCard trip={trip} submissions={submissions} onSubmitted={setSubmissions} /> : null}
       </ScrollView>
 
-      {primary ? (
+      {primary && canDrive ? (
         <View style={[styles.sticky, { paddingBottom: insets.bottom + spacing(3) }]}>
           <PillButton
             label={primary.label}
