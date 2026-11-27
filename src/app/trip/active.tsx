@@ -37,6 +37,7 @@ import {
 import { CurrentStopCard, type Handled, type StopMode } from "@/features/trip/CurrentStopCard";
 import { InterruptionCard } from "@/features/trip/InterruptionCard";
 import { LoadChangeCard } from "@/features/trip/LoadChangeCard";
+import { ReturnDeclarationCard } from "@/features/trip/ReturnDeclarationCard";
 import { StopList } from "@/features/trip/StopList";
 import { useLiveRefresh } from "@/features/trip/useLiveRefresh";
 import { TrackingCard } from "@/features/tracking/TrackingCard";
@@ -333,18 +334,16 @@ export default function ActiveTripScreen() {
             ) : null}
             {mode !== null ? <PillButton label={t("Annuler")} variant="ghost" onPress={() => setMode(null)} /> : null}
           </>
-        ) : (
+        ) : trip.status === "SCHEDULED" ? (
           <GlassCard>
             <View style={styles.inline}>
               <Flag size={18} color={colors.accentSoft} />
-              <Text style={styles.closedTitle}>
-                {trip.status === "SCHEDULED" ? t("Le départ n'est pas encore enregistré.") : t("Tous les arrêts sont clos : retour à la base")}
-              </Text>
+              <Text style={styles.closedTitle}>{t("Le départ n'est pas encore enregistré.")}</Text>
             </View>
-            <Text style={[styles.small, { marginTop: spacing(2) }]}>
-              {t("Le retour (relevés kilométrage et carburant) est enregistré au dépôt par votre gestionnaire.")}
-            </Text>
           </GlassCard>
+        ) : (
+          // Clôture en deux temps : le chauffeur déclare son retour, le gestionnaire le valide.
+          <ReturnDeclarationCard trip={trip} tankCapacity={vehicle?.tankCapacity} onDeclared={() => void refetch()} />
         )}
 
         <SectionHeader title={t("Arrêts de la tournée")} />

@@ -23,6 +23,7 @@ import { codeLabel } from "@/i18n/labels";
 import { formatDate, formatDateTime, formatNumber } from "@/i18n/format";
 import { useDriverTripHistory, useDriverVehicle } from "@/features/driver/hooks";
 import { durationLabel, hhmm, stopProgress, tripDestination, tripDistance, tripStatusLabel, tripStatusTone } from "@/features/driver/rules";
+import { ReturnDeclarationCard } from "@/features/trip/ReturnDeclarationCard";
 import { InterruptionCard } from "@/features/trip/InterruptionCard";
 import { StopList } from "@/features/trip/StopList";
 import { useLiveRefresh } from "@/features/trip/useLiveRefresh";
@@ -156,6 +157,7 @@ export default function TripDetailScreen() {
 
         <InterruptionCard trip={trip} />
 
+        {trip.status === "RETURN_DECLARED" ? <ReturnDeclarationCard trip={trip} /> : null}
         {trip.status === "DEPARTED" || trip.status === "ARRIVED" ? (
           <PillButton label={t("Voir la course active")} icon={ArrowRight} onPress={() => router.replace("/trip/active")} />
         ) : null}
