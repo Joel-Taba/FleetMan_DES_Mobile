@@ -208,6 +208,9 @@ export type TripStop = {
 export type ApiTrip = {
   id: string;
   vehicleId: string;
+  /** Remorque attelée au véhicule du trajet, et sa plaque (nulles sans remorque). */
+  trailerId?: string | null;
+  trailerPlate?: string | null;
   driverId: string;
   fleetId?: string | null;
   status: string;

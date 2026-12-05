@@ -15,7 +15,7 @@ import { errorMessage, validatePicked } from "@/features/common/media";
 import { queuedMessage } from "@/features/offline/hooks";
 import { fetchTripChecklist, submitTripChecklist } from "@/features/checklist/api";
 import {
-  CHECKLIST_ITEMS,
+  checklistItemsFor,
   emptyAnswers,
   evaluateChecklist,
   type ChecklistAnswer,
@@ -39,6 +39,12 @@ type Local = ChecklistAnswer & { preview?: string | null };
  * Sans objet ; un défaut se décrit, un défaut grave se photographie et bloque le départ jusqu'à la
  * décision du gestionnaire. Hors ligne, la check-list attend dans la file d'envoi.
  */
+/** Points de ce trajet : liste envoyée par le serveur, sinon déduite du type du véhicule. */
+function itemsOf(view: TripChecklistView | null) {
+  if (view?.expectedItems?.length) return view.expectedItems;
+  return checklistItemsFor(view?.vehicleTypeCode, Boolean(view?.tripTrailerId));
+}
+
 export default function TripChecklistScreen() {
   const { t } = useT();
   const online = useOnline();
@@ -56,10 +62,13 @@ export default function TripChecklistScreen() {
     fetchTripChecklist(id)
       .then((v) => {
         setView(v);
+        // Points selon le type du véhicule (moto, bus, poids lourd…) et la remorque attelée.
+        const list = itemsOf(v);
         const prev = v.checklist && v.checklist.valid ? v.checklist.items : null;
+        if (!prev) setAnswers(emptyAnswers(list));
         if (prev) {
           setAnswers(
-            CHECKLIST_ITEMS.map((i) => {
+            list.map((i) => {
               const a = prev.find((x) => x.itemCode === i.code);
               return a
                 ? { itemCode: i.code, status: a.status, severity: a.severity ?? null, comment: a.comment ?? "", photoUrl: a.photoUrl ?? null }
@@ -72,6 +81,7 @@ export default function TripChecklistScreen() {
       .finally(() => setLoading(false));
   }, [id]);
 
+  const checkItems = itemsOf(view);
   const header = <AppHeader title={t("Check-list avant départ")} onBack={() => router.back()} />;
 
   function patch(code: string, change: Partial<Local>) {
@@ -96,7 +106,7 @@ export default function TripChecklistScreen() {
   async function submit() {
     if (!id) return;
     setError(null);
-    const evaluation = evaluateChecklist(answers);
+    const evaluation = evaluateChecklist(answers, checkItems);
     if ("error" in evaluation) return setError(t(evaluation.error));
     setSubmitting(true);
     try {
@@ -163,8 +173,10 @@ export default function TripChecklistScreen() {
         {closed ? <InlineMessage tone="info" text={t("Le trajet est parti : la check-list n'est plus modifiable.")} /> : null}
         <Text style={styles.intro}>{t("Contrôlez chaque point avant de partir. Un défaut se décrit ; un défaut grave se photographie et bloque le départ jusqu'à la décision du gestionnaire.")}</Text>
 
-        {CHECKLIST_ITEMS.map((item) => {
-          const a = answers.find((x) => x.itemCode === item.code)!;
+        {checkItems.map((item, index) => {
+          const a = answers.find((x) => x.itemCode === item.code);
+          if (!a) return null;
+          const firstTrailerItem = item.target === "TRAILER" && checkItems[index - 1]?.target !== "TRAILER";
           const choices: { status: ChecklistItemStatus; label: string; icon: typeof CircleCheck; color: string }[] = [
             { status: "OK", label: t("OK"), icon: CircleCheck, color: colors.success },
             { status: "DEFECT", label: t("Défaut"), icon: TriangleAlert, color: colors.danger },
@@ -172,6 +184,7 @@ export default function TripChecklistScreen() {
           ];
           return (
             <GlassCard key={item.code}>
+              {firstTrailerItem ? <Text style={styles.section}>{t("Remorque attelée")}</Text> : null}
               <Text style={styles.itemTitle}>{t(item.label)}</Text>
               <View style={styles.choiceRow}>
                 {choices.map((ch) => {
@@ -248,6 +261,7 @@ const styles = themedStyles(() => ({
   stack: { gap: spacing(4) },
   intro: { fontFamily: fonts.body, fontSize: 13, color: colors.textSecondary },
   itemTitle: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.text },
+  section: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.accent, textTransform: "uppercase", marginBottom: spacing(2) },
   choiceRow: { flexDirection: "row", gap: spacing(2), marginTop: spacing(3) },
   choice: {
     flex: 1,

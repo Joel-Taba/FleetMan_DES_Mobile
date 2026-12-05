@@ -3,19 +3,8 @@
  * (lib/trips/checklist.ts). Codes fixes, libellés traduits par t().
  */
 
-export type ChecklistItemCode =
-  | "TYRES"
-  | "LIGHTS"
-  | "BRAKES"
-  | "FLUIDS"
-  | "WIPERS_MIRRORS"
-  | "DASHBOARD_WARNINGS"
-  | "BODYWORK"
-  | "SAFETY_KIT"
-  | "ON_BOARD_DOCS"
-  | "SPARE_WHEEL_TOOLS"
-  | "CABIN_CLEAN"
-  | "LOAD_SECURED";
+/** Code d'un point de contrôle (liste qui dépend du type de véhicule, voir checklistItemsFor). */
+export type ChecklistItemCode = string;
 
 export type ChecklistItemStatus = "OK" | "DEFECT" | "NOT_APPLICABLE";
 export type ChecklistSeverity = "MINOR" | "MAJOR";
@@ -44,6 +33,8 @@ export type ChecklistItemView = ChecklistAnswer & { label?: string };
 export type TripChecklist = {
   id: string;
   vehicleId: string;
+  /** Remorque contrôlée avec le véhicule (nulle sans remorque). */
+  trailerId?: string | null;
   valid: boolean;
   filledBy: string;
   filledByRole: "DRIVER" | "MANAGER";
@@ -68,35 +59,133 @@ export type TripChecklistView = {
   blockCode: string | null;
   waiver: { waivedBy: string; waivedAt: string; reason: string } | null;
   checklist: TripChecklist | null;
+  /** Remorque attelée au trajet (nulle sans remorque). */
+  tripTrailerId?: string | null;
+  /** Code du type du véhicule du trajet (BIKE, BUS, TRUCK…). */
+  vehicleTypeCode?: string | null;
+  /** Points à contrôler pour ce trajet (selon le type de véhicule et la remorque). */
+  expectedItems?: ChecklistItem[];
 };
 
 export type ChecklistStateSummary = { tripId: string; state: ChecklistState; departureAllowed: boolean };
 
 export const OPENS_HOURS_BEFORE = 12;
 
-export const CHECKLIST_ITEMS: { code: ChecklistItemCode; label: string; notApplicableAllowed: boolean }[] = [
-  { code: "TYRES", label: "Pneus", notApplicableAllowed: false },
-  { code: "LIGHTS", label: "Feux, clignotants", notApplicableAllowed: false },
-  { code: "BRAKES", label: "Freins", notApplicableAllowed: false },
-  { code: "FLUIDS", label: "Huile, liquide de refroidissement, lave-glace", notApplicableAllowed: false },
-  { code: "WIPERS_MIRRORS", label: "Essuie-glaces, rétroviseurs", notApplicableAllowed: false },
-  { code: "DASHBOARD_WARNINGS", label: "Voyants du tableau de bord", notApplicableAllowed: false },
-  { code: "BODYWORK", label: "Carrosserie, vitres", notApplicableAllowed: false },
-  { code: "SAFETY_KIT", label: "Extincteur, triangle, gilet, trousse de secours", notApplicableAllowed: false },
-  { code: "ON_BOARD_DOCS", label: "Assurance, carte grise, visite technique à bord", notApplicableAllowed: false },
-  { code: "SPARE_WHEEL_TOOLS", label: "Roue de secours, cric", notApplicableAllowed: false },
-  { code: "CABIN_CLEAN", label: "Propreté", notApplicableAllowed: false },
-  { code: "LOAD_SECURED", label: "Chargement arrimé", notApplicableAllowed: true },
+/** Point de contrôle ; target : véhicule du trajet ou remorque attelée. */
+export type ChecklistItem = {
+  code: ChecklistItemCode;
+  label: string;
+  notApplicableAllowed: boolean;
+  target?: "VEHICLE" | "TRAILER";
+};
+
+const item = (code: string, label: string, notApplicableAllowed = false, target: "VEHICLE" | "TRAILER" = "VEHICLE"): ChecklistItem => ({
+  code,
+  label,
+  notApplicableAllowed,
+  target,
+});
+
+const TYRES = item("TYRES", "Pneus");
+const LIGHTS = item("LIGHTS", "Feux, clignotants");
+const BRAKES = item("BRAKES", "Freins");
+const FLUIDS = item("FLUIDS", "Huile, liquide de refroidissement, lave-glace");
+const WIPERS_MIRRORS = item("WIPERS_MIRRORS", "Essuie-glaces, rétroviseurs");
+const DASHBOARD = item("DASHBOARD_WARNINGS", "Voyants du tableau de bord");
+const BODYWORK = item("BODYWORK", "Carrosserie, vitres");
+const SAFETY_KIT = item("SAFETY_KIT", "Extincteur, triangle, gilet, trousse de secours");
+const DOCS = item("ON_BOARD_DOCS", "Assurance, carte grise, visite technique à bord");
+const SPARE = item("SPARE_WHEEL_TOOLS", "Roue de secours, cric");
+const CLEAN = item("CABIN_CLEAN", "Propreté");
+const LOAD = item("LOAD_SECURED", "Chargement arrimé", true);
+
+/** Liste d'un véhicule léger (voiture, SUV, pickup, fourgonnette). */
+export const CHECKLIST_ITEMS: ChecklistItem[] = [TYRES, LIGHTS, BRAKES, FLUIDS, WIPERS_MIRRORS, DASHBOARD, BODYWORK, SAFETY_KIT, DOCS, SPARE, CLEAN, LOAD];
+
+const MOTORCYCLE_ITEMS: ChecklistItem[] = [
+  TYRES,
+  LIGHTS,
+  BRAKES,
+  item("MOTO_FLUIDS", "Huile, liquide de frein"),
+  item("MIRRORS", "Rétroviseurs"),
+  item("HORN", "Klaxon"),
+  item("CHAIN", "Chaîne, transmission"),
+  DASHBOARD,
+  item("HELMETS", "Casques (conducteur et passager), gants"),
+  DOCS,
+  LOAD,
 ];
 
+const BUS_ITEMS: ChecklistItem[] = [
+  TYRES, LIGHTS, BRAKES, FLUIDS, WIPERS_MIRRORS, DASHBOARD, BODYWORK, SAFETY_KIT, DOCS, SPARE,
+  item("PASSENGER_DOORS", "Portes passagers (ouverture, fermeture)"),
+  item("EMERGENCY_EXITS", "Issues de secours, marteaux brise-vitre"),
+  item("SEATS_BELTS", "Sièges et ceintures des passagers"),
+  CLEAN,
+  item("LUGGAGE_SECURED", "Bagages en soute rangés", true),
+];
+
+const HEAVY_ITEMS: ChecklistItem[] = [
+  TYRES, LIGHTS, BRAKES, FLUIDS, WIPERS_MIRRORS, DASHBOARD, BODYWORK, SAFETY_KIT, DOCS, SPARE,
+  item("TACHOGRAPH", "Chronotachygraphe (carte ou disque)"),
+  item("CARGO_BODY", "Caisse, plateau, hayon, bâche", true),
+  CLEAN,
+  LOAD,
+];
+
+const TRAILER_ITEMS: ChecklistItem[] = [
+  item("COUPLING", "Attelage (sellette ou boule, verrou, béquilles relevées)", false, "TRAILER"),
+  item("TRAILER_CONNECTIONS", "Raccords électriques et d'air de la remorque", false, "TRAILER"),
+  item("TRAILER_TYRES", "Pneus de la remorque", false, "TRAILER"),
+  item("TRAILER_LIGHTS", "Feux, plaque et catadioptres de la remorque", false, "TRAILER"),
+  item("TRAILER_BRAKES", "Freins et frein de parc de la remorque", false, "TRAILER"),
+  item("TRAILER_BODY", "Caisse, portes, bâche de la remorque", true, "TRAILER"),
+  item("TRAILER_DOCS", "Carte grise et assurance de la remorque", false, "TRAILER"),
+  item("TRAILER_LOAD", "Chargement de la remorque arrimé", true, "TRAILER"),
+];
+
+const ALL_ITEMS = new Map<string, ChecklistItem>();
+for (const list of [CHECKLIST_ITEMS, MOTORCYCLE_ITEMS, BUS_ITEMS, HEAVY_ITEMS, TRAILER_ITEMS]) {
+  for (const i of list) if (!ALL_ITEMS.has(i.code)) ALL_ITEMS.set(i.code, i);
+}
+
+export type VehicleProfile = "LIGHT" | "MOTORCYCLE" | "BUS" | "HEAVY";
+
+/** Famille du véhicule selon le code de son type (même règle que TripChecklistRules.profileOf). */
+export function vehicleProfile(typeCode?: string | null): VehicleProfile {
+  switch ((typeCode ?? "").trim().toUpperCase()) {
+    case "BIKE":
+    case "MOTO":
+    case "MOTORCYCLE":
+    case "SCOOTER":
+      return "MOTORCYCLE";
+    case "BUS":
+    case "MINIBUS":
+    case "COACH":
+      return "BUS";
+    case "TRUCK":
+    case "TRACTOR":
+      return "HEAVY";
+    default:
+      return "LIGHT";
+  }
+}
+
+/** Points à contrôler pour ce type de véhicule, plus ceux de la remorque si une remorque est attelée. */
+export function checklistItemsFor(typeCode?: string | null, withTrailer = false): ChecklistItem[] {
+  const profile = vehicleProfile(typeCode);
+  const base = profile === "MOTORCYCLE" ? MOTORCYCLE_ITEMS : profile === "BUS" ? BUS_ITEMS : profile === "HEAVY" ? HEAVY_ITEMS : CHECKLIST_ITEMS;
+  return withTrailer ? [...base, ...TRAILER_ITEMS] : base;
+}
+
 export function checklistItemLabel(code: string): string {
-  return CHECKLIST_ITEMS.find((i) => i.code === code)?.label ?? code;
+  return ALL_ITEMS.get(code)?.label ?? code;
 }
 
 /** Libellés courts des états (français, traduits par t()). */
 export const CHECKLIST_STATE_LABELS: Record<ChecklistState, string> = {
   MISSING: "Check-list à faire",
-  OUTDATED: "Check-list à refaire (véhicule changé)",
+  OUTDATED: "Check-list à refaire (véhicule ou remorque changé)",
   WAIVED: "Départ sans check-list accordé",
   OK: "Check-list conforme",
   MINOR_DEFECTS: "Défauts mineurs",
@@ -121,21 +210,27 @@ export function checklistStateVariant(state: ChecklistState): "success" | "warni
   }
 }
 
-export function emptyAnswers(): ChecklistAnswer[] {
-  return CHECKLIST_ITEMS.map((i) => ({ itemCode: i.code, status: "OK" as const, severity: null, comment: "", photoUrl: null }));
+export function emptyAnswers(items: ChecklistItem[] = CHECKLIST_ITEMS): ChecklistAnswer[] {
+  return items.map((i) => ({ itemCode: i.code, status: "OK" as const, severity: null, comment: "", photoUrl: null }));
 }
 
 /** Valide les réponses ; renvoie le résultat ou le message d'erreur (français, comme le backend). */
-export function evaluateChecklist(answers: ChecklistAnswer[]): { result: ChecklistResult } | { error: string } {
+export function evaluateChecklist(
+  answers: ChecklistAnswer[],
+  items: ChecklistItem[] = CHECKLIST_ITEMS
+): { result: ChecklistResult } | { error: string } {
   const byCode = new Map<string, ChecklistAnswer>();
   for (const a of answers) {
-    if (!CHECKLIST_ITEMS.some((i) => i.code === a.itemCode)) return { error: `Point inconnu « ${a.itemCode} ».` };
+    if (!ALL_ITEMS.has(a.itemCode)) return { error: `Point inconnu « ${a.itemCode} ».` };
+    if (!items.some((i) => i.code === a.itemCode)) {
+      return { error: `Le point « ${checklistItemLabel(a.itemCode)} » ne concerne pas ce véhicule.` };
+    }
     if (byCode.has(a.itemCode)) return { error: `Le point « ${checklistItemLabel(a.itemCode)} » est renseigné deux fois.` };
     byCode.set(a.itemCode, a);
   }
   let minor = false;
   let major = false;
-  for (const item of CHECKLIST_ITEMS) {
+  for (const item of items) {
     const a = byCode.get(item.code);
     if (!a) return { error: `Le point « ${item.label} » n'a pas de réponse.` };
     if (a.status === "NOT_APPLICABLE" && !item.notApplicableAllowed) {
@@ -155,10 +250,11 @@ export function evaluateChecklist(answers: ChecklistAnswer[]): { result: Checkli
 /** Effet sur le départ (même règle que TripChecklistRules.verdict). */
 export function checklistVerdict(
   tripVehicleId: string,
-  checklist: Pick<TripChecklist, "vehicleId" | "result" | "decision"> | null,
-  waived: boolean
+  checklist: Pick<TripChecklist, "vehicleId" | "result" | "decision" | "trailerId"> | null,
+  waived: boolean,
+  tripTrailerId: string | null = null
 ): { state: ChecklistState; departureAllowed: boolean } {
-  const valid = Boolean(checklist && checklist.vehicleId === tripVehicleId);
+  const valid = Boolean(checklist && checklist.vehicleId === tripVehicleId && (checklist.trailerId ?? null) === (tripTrailerId ?? null));
   if (!checklist || !valid) {
     if (waived) return { state: "WAIVED", departureAllowed: true };
     return { state: checklist ? "OUTDATED" : "MISSING", departureAllowed: false };

@@ -117,6 +117,12 @@ export default function TripDetailScreen() {
               </Text>
             </View>
           ) : null}
+          {trip.trailerPlate ? (
+            <View style={styles.plateRow}>
+              <LicensePlate plate={trip.trailerPlate} />
+              <Text style={styles.small}>{t("Remorque attelée")}</Text>
+            </View>
+          ) : null}
         </GlassCard>
 
         <TripCrewCard tripId={trip.id} myRole={crewEntry?.role ?? null} />
