@@ -1,5 +1,6 @@
 /** Traductions de l'attelage des remorques et des check-lists par type de véhicule (clé = texte français). */
 export const EN: Record<string, string> = {
+  "Remorque légère": "Light trailer",
   "Remorque": "Trailer",
   "Remorque non attelée, à faire depuis la fiche du trajet :": "Trailer not attached, do it from the trip page:",
   "Remorque attelée": "Attached trailer",
@@ -12,7 +13,7 @@ export const EN: Record<string, string> = {
   "indisponible": "unavailable",
   "Aucune remorque : le véhicule part seul.": "No trailer: the vehicle leaves alone.",
   "Aucune autre remorque dans cette flotte.": "No other trailer in this fleet.",
-  "Le chauffeur et le second chauffeur doivent avoir le permis E. La check-list avant départ inclut alors les points de la remorque.": "The driver and the co-driver need a category E licence. The pre-departure checklist then includes the trailer points.",
+  "Le chauffeur et le second chauffeur doivent avoir le permis de la remorque (E, ou B pour une remorque légère). La check-list avant départ inclut alors les points de la remorque.": "The driver and the co-driver need the trailer's licence (E, or B for a light trailer). The pre-departure checklist then includes the trailer points.",
   "Check-list à refaire (véhicule ou remorque changé)": "Checklist to redo (vehicle or trailer changed)",
   "Huile, liquide de frein": "Oil, brake fluid",
   "Rétroviseurs": "Mirrors",
@@ -36,6 +37,7 @@ export const EN: Record<string, string> = {
 };
 
 export const DE: Record<string, string> = {
+  "Remorque légère": "Leichter Anhänger",
   "Remorque": "Anhänger",
   "Remorque non attelée, à faire depuis la fiche du trajet :": "Anhänger nicht angekuppelt, bitte über die Fahrtseite erledigen:",
   "Remorque attelée": "Angekuppelter Anhänger",
@@ -48,7 +50,7 @@ export const DE: Record<string, string> = {
   "indisponible": "nicht verfügbar",
   "Aucune remorque : le véhicule part seul.": "Kein Anhänger: das Fahrzeug fährt allein.",
   "Aucune autre remorque dans cette flotte.": "Kein anderer Anhänger in dieser Flotte.",
-  "Le chauffeur et le second chauffeur doivent avoir le permis E. La check-list avant départ inclut alors les points de la remorque.": "Fahrer und Beifahrer brauchen den Führerschein Klasse E. Die Abfahrtskontrolle enthält dann die Punkte des Anhängers.",
+  "Le chauffeur et le second chauffeur doivent avoir le permis de la remorque (E, ou B pour une remorque légère). La check-list avant départ inclut alors les points de la remorque.": "Fahrer und Beifahrer brauchen den Führerschein des Anhängers (E, oder B für einen leichten Anhänger). Die Abfahrtskontrolle enthält dann die Punkte des Anhängers.",
   "Check-list à refaire (véhicule ou remorque changé)": "Kontrolle wiederholen (Fahrzeug oder Anhänger geändert)",
   "Huile, liquide de frein": "Öl, Bremsflüssigkeit",
   "Rétroviseurs": "Spiegel",
@@ -72,6 +74,7 @@ export const DE: Record<string, string> = {
 };
 
 export const ES: Record<string, string> = {
+  "Remorque légère": "Remolque ligero",
   "Remorque": "Remolque",
   "Remorque non attelée, à faire depuis la fiche du trajet :": "Remolque no enganchado, hágalo desde la ficha del trayecto:",
   "Remorque attelée": "Remolque enganchado",
@@ -84,7 +87,7 @@ export const ES: Record<string, string> = {
   "indisponible": "no disponible",
   "Aucune remorque : le véhicule part seul.": "Sin remolque: el vehículo sale solo.",
   "Aucune autre remorque dans cette flotte.": "Ningún otro remolque en esta flota.",
-  "Le chauffeur et le second chauffeur doivent avoir le permis E. La check-list avant départ inclut alors les points de la remorque.": "El conductor y el segundo conductor necesitan el permiso E. La lista previa a la salida incluye entonces los puntos del remolque.",
+  "Le chauffeur et le second chauffeur doivent avoir le permis de la remorque (E, ou B pour une remorque légère). La check-list avant départ inclut alors les points de la remorque.": "El conductor y el segundo conductor necesitan el permiso del remolque (E, o B para un remolque ligero). La lista previa a la salida incluye entonces los puntos del remolque.",
   "Check-list à refaire (véhicule ou remorque changé)": "Lista por rehacer (vehículo o remolque cambiado)",
   "Huile, liquide de frein": "Aceite, líquido de frenos",
   "Rétroviseurs": "Retrovisores",
