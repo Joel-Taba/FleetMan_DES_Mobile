@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { fetchMyAccount } from "@/api/account";
-import { ApiError, apiFetch, startSessionKeepAlive } from "@/api/client";
+import { ApiError, BACKEND_CONNECTED, apiFetch, hydrateApiUrl, startSessionKeepAlive } from "@/api/client";
+import { acceptedRoles, localPreviewUser } from "@/features/desk/roles";
 import { clearQueryCache } from "@/hooks/queryCache";
 import { tr } from "@/i18n/core";
 
@@ -14,7 +15,7 @@ import {
   saveSession,
   updateSessionUser,
 } from "./session";
-import { DRIVER_ROLE, type AuthPayload, type AuthUser } from "./types";
+import type { AuthPayload, AuthUser } from "./types";
 
 export type { AuthUser } from "./types";
 export { getAccessToken } from "./session";
@@ -28,12 +29,6 @@ type AuthValue = {
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
-
-export const DRIVER_ONLY_MESSAGE = "Cette application est réservée aux chauffeurs.";
-
-function isDriver(user: AuthUser | null | undefined): boolean {
-  return !!user?.roles?.includes(DRIVER_ROLE);
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -49,12 +44,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     (async () => {
+      await hydrateApiUrl();
       const restored = await loadSession();
       if (!active) return;
-      if (restored && !isDriver(restored.user)) {
+      const roles = restored ? acceptedRoles(restored.user.roles) : [];
+      if (restored && (restored.accessToken.startsWith("demo-") || !roles.length)) {
         await clearSession();
       } else if (restored) {
-        setUser(restored.user);
+        setUser({ ...restored.user, roles });
+        if (!BACKEND_CONNECTED || restored.accessToken.startsWith("local-preview")) {
+          setReady(true);
+          return;
+        }
         // Silent refresh of the profile; offline or failing calls keep the stored user.
         fetchMyAccount()
           .then((account) => {
@@ -72,6 +73,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (identifier: string, password: string) => {
+    if (!BACKEND_CONNECTED) {
+      const user = localPreviewUser(identifier);
+      if (!user || !password) {
+        throw new ApiError(tr("Utilisez fleetadmin, fleetmanager ou fleetdriver."), 400, "LOCAL_ACCOUNT");
+      }
+      await saveSession({ accessToken: "local-preview", refreshToken: "", user });
+      return;
+    }
     const data = await apiFetch<AuthPayload>("/api/v1/auth/login", {
       method: "POST",
       body: { identifier: identifier.trim(), password },
@@ -81,10 +90,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new ApiError(tr("Réponse inattendue du serveur."), 500);
     }
     const mapped = mapAuthUser(data.user);
-    if (!isDriver(mapped)) {
-      throw new ApiError(tr(DRIVER_ONLY_MESSAGE), 403, "DRIVER_ONLY");
+    const roles = acceptedRoles(mapped.roles);
+    if (!roles.length) {
+      throw new ApiError(tr("Ce compte n'a pas accès à l'application mobile."), 403, "ROLE_UNSUPPORTED");
     }
-    await saveSession({ accessToken: data.accessToken, refreshToken: data.refreshToken ?? "", user: mapped });
+    await saveSession({
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken ?? "",
+      user: { ...mapped, roles },
+    });
   }, []);
 
   const logout = useCallback(async () => {

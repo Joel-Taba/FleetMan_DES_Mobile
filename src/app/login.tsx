@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { AlertTriangle, ArrowRight, Info, LockKeyhole, UserRound } from "lucide-react-native";
 import { useState } from "react";
@@ -8,7 +8,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
-import { consumeInvalidationNotice, peekInvalidationNotice } from "@/auth/session";
+import { consumeInvalidationNotice, getSessionUser, peekInvalidationNotice } from "@/auth/session";
+import { homeHref } from "@/features/desk/roles";
 import { GlassView, Logo, PillButton, ScreenBackground, TextField } from "@/components/ui";
 import { LANGUAGES, useT } from "@/i18n";
 import { cardShadow, colors, fonts, radius, spacing, tint, type, themedStyles } from "@/theme/tokens";
@@ -75,6 +76,8 @@ export default function LoginScreen() {
     setError(null);
     try {
       await login(identifier, password);
+      const home = homeHref(getSessionUser());
+      if (home) router.replace(home as Href);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -178,6 +181,7 @@ export default function LoginScreen() {
             <View style={styles.newDriverActions}>
               <PillButton label={t("Créer mon compte")} variant="glass" onPress={() => router.push("/register")} />
               <PillButton label={t("J'ai un code d'activation")} variant="ghost" onPress={() => router.push("/activate")} />
+              <PillButton label={t("Créer un compte gestionnaire")} variant="ghost" onPress={() => router.push("/register-manager" as Href)} />
             </View>
           </View>
 
@@ -187,7 +191,6 @@ export default function LoginScreen() {
     </View>
   );
 }
-
 const styles = themedStyles(() => ({
   root: { flex: 1, backgroundColor: colors.bgBottom },
   flex: { flex: 1 },
@@ -243,3 +246,4 @@ const styles = themedStyles(() => ({
   newDriverTitle: { fontFamily: fonts.bodySemibold, fontSize: 13, color: colors.textSecondary },
   newDriverActions: { gap: spacing(2), alignSelf: "stretch" },
 }));
+

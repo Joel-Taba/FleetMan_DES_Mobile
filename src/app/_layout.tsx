@@ -1,12 +1,14 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from "@expo-google-fonts/inter";
 import { Outfit_600SemiBold, Outfit_700Bold } from "@expo-google-fonts/outfit";
 import { useFonts } from "expo-font";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useRouter, useSegments, type Href } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider, useAuth } from "@/auth/AuthContext";
+import { ToastProvider } from "@/features/desk/toast";
+import { ROLE_DRIVER, ROLE_MANAGER, homeHref, isAdmin } from "@/features/desk/roles";
 import { useOnboarded } from "@/features/onboarding/gate";
 import { OfflineFrame } from "@/features/offline/OfflineBanner";
 import { useTrackingAutostart } from "@/features/tracking/autostart";
@@ -35,12 +37,22 @@ function RootNavigator() {
   useEffect(() => {
     if (!ready) return;
     // Écrans accessibles sans session : connexion et récupération du mot de passe.
-    const onLogin = ["login", "forgot-password", "reset-password", "register", "activate"].includes((segments[0] as string | undefined) ?? "");
+    const onLogin = ["login", "forgot-password", "reset-password", "register", "register-manager", "activate"].includes((segments[0] as string | undefined) ?? "");
     if (!signedIn && !onLogin) router.replace("/login");
   }, [ready, signedIn, segments, router]);
 
-  // Inscription à finaliser : seuls l'écran de finalisation et le dépôt de pièces sont ouverts.
-  const onboarded = useOnboarded(user?.id);
+  const home = homeHref(user);
+  useEffect(() => {
+    if (!ready || !user || !home) return;
+    const first = (segments[0] as string | undefined) ?? "";
+    const driverArea = ["(tabs)", "trip", "assignments", "notifications", "messages", "documents", "document-upload", "declare", "incident", "sync", "onboarding"].includes(first);
+    if (first === "(admin)" && !isAdmin(user.roles)) router.replace(home as Href);
+    else if (first === "(manager)" && !user.roles.includes(ROLE_MANAGER)) router.replace(home as Href);
+    else if (driverArea && !user.roles.includes(ROLE_DRIVER)) router.replace(home as Href);
+  }, [ready, user, home, segments, router]);
+
+  // Inscription à finaliser : uniquement pour un compte dont l'espace d'accueil est celui du chauffeur.
+  const onboarded = useOnboarded(home === "/(tabs)" ? user?.id : undefined);
   useEffect(() => {
     if (!ready || !signedIn || onboarded === null) return;
     const first = (segments[0] as string | undefined) ?? "";
@@ -76,6 +88,8 @@ function RootNavigator() {
           <Stack.Screen name="incident/[id]" />
           <Stack.Screen name="sync" />
           <Stack.Screen name="onboarding" options={{ animation: "fade" }} />
+          <Stack.Screen name="(admin)" />
+          <Stack.Screen name="(manager)" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" options={{ animation: "fade" }} />
@@ -101,7 +115,9 @@ export default function RootLayout() {
       <I18nProvider>
         <AuthProvider>
           <ThemeProvider>
-            <RootNavigator />
+            <ToastProvider>
+              <RootNavigator />
+            </ToastProvider>
           </ThemeProvider>
         </AuthProvider>
       </I18nProvider>

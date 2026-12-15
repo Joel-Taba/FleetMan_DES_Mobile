@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState } from "react-native";
 
 import { tr } from "@/i18n/core";
@@ -27,7 +28,27 @@ export type MaybeQueued<T> = T | QueuedResult;
  * FleetMan Spring Boot backend (same backend as the web front). On a phone, localhost is
  * the phone itself: set EXPO_PUBLIC_API_URL to the computer's LAN IP (see README).
  */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:8081").replace(/\/$/, "");
+/** Passe à true pour réautoriser les appels HTTP vers le backend. */
+export const BACKEND_CONNECTED = false;
+
+const API_URL_KEY = "fm:api-url";
+
+/** Backend FleetMan. Surchargeable depuis les paramètres (sinon EXPO_PUBLIC_API_URL). */
+export let API_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:8081").replace(/\/$/, "");
+
+export function getApiUrl(): string {
+  return API_URL;
+}
+
+export async function hydrateApiUrl(): Promise<void> {
+  const saved = await AsyncStorage.getItem(API_URL_KEY).catch(() => null);
+  if (saved?.trim()) API_URL = saved.trim().replace(/\/$/, "");
+}
+
+export async function saveApiUrl(url: string): Promise<void> {
+  API_URL = url.trim().replace(/\/$/, "");
+  await AsyncStorage.setItem(API_URL_KEY, API_URL);
+}
 
 const REQUEST_TIMEOUT_MS = 20000;
 
@@ -89,6 +110,9 @@ function networkError(): ApiError {
 }
 
 async function rawFetch(url: string, init: RequestInit): Promise<Response> {
+  if (!BACKEND_CONNECTED) {
+    throw new ApiError(tr("Le backend n'est pas connecté."), 0, "BACKEND_OFF");
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {

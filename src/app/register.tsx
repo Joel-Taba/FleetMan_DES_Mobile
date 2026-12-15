@@ -114,7 +114,6 @@ export default function RegisterScreen() {
     </Screen>
   );
 }
-
 const styles = themedStyles(() => ({
   stack: { gap: spacing(4), paddingTop: spacing(2) },
   center: { alignItems: "center", gap: spacing(2) },
@@ -135,3 +134,4 @@ const styles = themedStyles(() => ({
   fields: { gap: spacing(4), marginTop: spacing(5) },
   actions: { gap: spacing(3), marginTop: spacing(5) },
 }));
+
